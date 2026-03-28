@@ -1,0 +1,12 @@
+# Normalize line endings for text files
+* text=auto
+
+# Keep binary files as-is
+*.png binary
+*.psd binary
+
+# Ensure that hello world and the compiled assemblies are not modified by EOL normalization
+*.dll binary
+*.exe binary
+*.zip binary
+*.tar.gz binary
