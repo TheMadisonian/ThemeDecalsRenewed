@@ -8,7 +8,7 @@ namespace ThemeDecals
 		public override void OnLevelLoaded(LoadMode mode)
 		{
 			base.OnLevelLoaded(mode);
-			ThemeDecals.ApplyTextures();
+			ThemeDecals.QueueApply();
 			DecalFix.Run(mode);
 			ThemeDecals.Loaded = true;
 		}

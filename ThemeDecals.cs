@@ -9,6 +9,19 @@ namespace ThemeDecals
 	{
 		public static bool Loaded;
 		private static TerrainProperties CachedTerrainProperties;
+		private static bool ApplyQueued = true;
+		private static readonly Func<TerrainProperties, Texture>[] TerrainTextureGetters =
+		{
+			tp => tp.m_cliffDiffuse,
+			tp => tp.m_grassDiffuse,
+			tp => tp.m_oilDiffuse,
+			tp => tp.m_oreDiffuse,
+			tp => tp.m_sandDiffuse,
+			tp => tp.m_gravelDiffuse,
+			tp => tp.m_ruinedDiffuse,
+			tp => tp.m_pavementDiffuse
+		};
+		private static readonly Texture[] CachedTerrainTextures = new Texture[TerrainTextureGetters.Length];
 		private static readonly HashSet<string> DecalMeshNames = new HashSet<string>(StringComparer.Ordinal)
 		{
 			"themedecal-cliff",
@@ -56,6 +69,13 @@ namespace ThemeDecals
 		{
 			DecalPrefabs.Clear();
 			CachedTerrainProperties = null;
+			ApplyQueued = true;
+			Array.Clear(CachedTerrainTextures, 0, CachedTerrainTextures.Length);
+		}
+
+		internal static void QueueApply()
+		{
+			ApplyQueued = true;
 		}
 
 		private static Texture GetTextureForMeshName(string meshName)
@@ -79,6 +99,52 @@ namespace ThemeDecals
 			}
 
 			return null;
+		}
+
+		internal static bool NeedsApply()
+		{
+			if (!Loaded)
+			{
+				return false;
+			}
+
+			if (CachedTerrainProperties == null)
+			{
+				CachedTerrainProperties = UnityEngine.Object.FindObjectOfType<TerrainProperties>();
+			}
+
+			if (CachedTerrainProperties == null)
+			{
+				return false;
+			}
+
+			return ApplyQueued || HasTerrainTextureChanges();
+		}
+
+		private static bool HasTerrainTextureChanges()
+		{
+			for (int i = 0; i < TerrainTextureGetters.Length; i++)
+			{
+				if (CachedTerrainTextures[i] != TerrainTextureGetters[i](CachedTerrainProperties))
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		private static void CaptureTerrainTextureSnapshot()
+		{
+			if (CachedTerrainProperties == null)
+			{
+				return;
+			}
+
+			for (int i = 0; i < TerrainTextureGetters.Length; i++)
+			{
+				CachedTerrainTextures[i] = TerrainTextureGetters[i](CachedTerrainProperties);
+			}
 		}
 
 		internal static void ApplyTextures()
@@ -147,6 +213,8 @@ namespace ThemeDecals
 
 			// apply LOD/render properties once after textures updated
 			ApplyProperties();
+			CaptureTerrainTextureSnapshot();
+			ApplyQueued = false;
 		}
 
 		internal static void ApplyProperties()
